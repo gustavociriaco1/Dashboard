@@ -12,9 +12,11 @@ app = FastAPI(title="GestãoPro API", version="1.0.0")
 
 init_db()
 
+ORIGENS_PERMITIDAS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=ORIGENS_PERMITIDAS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

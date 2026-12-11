@@ -4,7 +4,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-SECRET_KEY = "chave-super-secreta-trocar-em-producao"
+SECRET_KEY = os.getenv("SECRET_KEY", "chave-local-desenvolvimento-trocar-em-producao")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 

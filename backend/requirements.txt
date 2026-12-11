@@ -1,0 +1,6 @@
+Plaintext
+fastapi
+uvicorn
+pyjwt
+bcrypt
+pydantic[email]
