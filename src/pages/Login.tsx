@@ -7,25 +7,39 @@ import {
   Typography,
   InputAdornment,
   IconButton,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import InsightsIcon from "@mui/icons-material/Insights";
+import { fazerLogin } from "../services/api";
 
 export function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("admin@gestaopro.com");
   const [senha, setSenha] = useState("123456");
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    navigate("/dashboard");
+    setErro("");
+    setCarregando(true);
+
+    try {
+      await fazerLogin(email, senha);
+      navigate("/dashboard");
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Falha na autenticação");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", width: "100%" }}>
-      {/* Lado Esquerdo: Identidade Visual */}
       <Box
         sx={{
           flex: 1,
@@ -65,7 +79,6 @@ export function Login() {
         </Typography>
       </Box>
 
-      {/* Lado Direito: Formulário */}
       <Box
         sx={{
           flex: 1,
@@ -83,9 +96,15 @@ export function Login() {
           >
             Bem-vindo de volta
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             Insira suas credenciais para acessar o painel administrativo.
           </Typography>
+
+          {erro && (
+            <Alert severity="error" sx={{ mb: 2.5 }}>
+              {erro}
+            </Alert>
+          )}
 
           <Box
             component="form"
@@ -129,6 +148,7 @@ export function Login() {
               variant="contained"
               size="large"
               fullWidth
+              disabled={carregando}
               sx={{
                 mt: 1,
                 py: 1.4,
@@ -141,7 +161,11 @@ export function Login() {
                 "&:hover": { bgcolor: "#3b61eb" },
               }}
             >
-              Entrar no Dashboard
+              {carregando ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                "Entrar no Dashboard"
+              )}
             </Button>
           </Box>
         </Box>

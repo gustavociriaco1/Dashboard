@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Typography,
@@ -7,15 +7,36 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Avatar,
+  CircularProgress,
 } from "@mui/material";
 import { BarChart, PieChart, LineChart } from "@mui/x-charts";
-import { Sidebar } from "../components/Sidebar";
 import { KpiCard } from "../components/KpiCard";
-import { DADOS_POR_PERIODO, type Periodo } from "../data/dadosDashboard";
+import type { DadosPeriodo, Periodo } from "../data/dadosDashboard";
+import { buscarMetricas, obterUsuario } from "../services/api";
 
 export function Dashboard() {
   const [periodo, setPeriodo] = useState<Periodo>("30d");
-  const dados = DADOS_POR_PERIODO[periodo];
+  const [dados, setDados] = useState<DadosPeriodo | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  const usuario = obterUsuario();
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregando(true);
+
+    buscarMetricas(periodo)
+      .then((res) => {
+        if (ativo) setDados(res.dados);
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [periodo]);
 
   function handlePeriodo(_: unknown, novoPeriodo: Periodo | null) {
     if (novoPeriodo) setPeriodo(novoPeriodo);
@@ -23,10 +44,7 @@ export function Dashboard() {
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "#f8fafc" }}>
-      <Sidebar />
-
       <Box component="main" sx={{ flexGrow: 1, p: { xs: 2.5, md: 4 } }}>
-        {/* Cabeçalho com Filtro e Usuário */}
         <Box
           sx={{
             display: "flex",
@@ -42,7 +60,8 @@ export function Dashboard() {
               Visão Geral
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Acompanhe os principais indicadores de vendas e clientes.
+              Olá, {usuario?.nome ?? "Administrador"}. Acompanhe os indicadores
+              em tempo real.
             </Typography>
           </Box>
 
@@ -74,105 +93,120 @@ export function Dashboard() {
                 fontWeight: 600,
               }}
             >
-              GC
+              {usuario?.nome?.slice(0, 2).toUpperCase() ?? "GC"}
             </Avatar>
           </Box>
         </Box>
 
-        {/* Cards de KPI */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
-            gap: 2.5,
-            mb: 3,
-          }}
-        >
-          {dados.kpis.map((kpi) => (
-            <KpiCard key={kpi.id} kpi={kpi} />
-          ))}
-        </Box>
+        {carregando || !dados ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+            <CircularProgress />
+          </Box>
+        ) : (
+          <>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
+                gap: 2.5,
+                mb: 3,
+              }}
+            >
+              {dados.kpis.map((kpi) => (
+                <KpiCard key={kpi.id} kpi={kpi} />
+              ))}
+            </Box>
 
-        {/* Gráficos: Barra + Pizza */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "2fr 1fr" },
-            gap: 2.5,
-            mb: 3,
-          }}
-        >
-          <Card
-            elevation={0}
-            sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
-          >
-            <CardContent>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                Receita no Período
-              </Typography>
-              <BarChart
-                xAxis={[{ scaleType: "band", data: dados.receita.labels }]}
-                yAxis={[
-                  {
-                    valueFormatter: (value: number) =>
-                      value >= 1000
-                        ? `R$ ${(value / 1000).toFixed(0)}k`
-                        : `R$ ${value}`,
-                  },
-                ]}
-                series={[
-                  {
-                    data: dados.receita.valores,
-                    label: "Receita",
-                    color: "#4f75ff",
-                  },
-                ]}
-                margin={{ left: 65, right: 20, top: 20, bottom: 30 }}
-                height={280}
-              />
-            </CardContent>
-          </Card>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", lg: "2fr 1fr" },
+                gap: 2.5,
+                mb: 3,
+              }}
+            >
+              <Card
+                elevation={0}
+                sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
+              >
+                <CardContent>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 600, mb: 1 }}
+                  >
+                    Receita no Período
+                  </Typography>
+                  <BarChart
+                    xAxis={[{ scaleType: "band", data: dados.receita.labels }]}
+                    yAxis={[
+                      {
+                        valueFormatter: (value: number) =>
+                          value >= 1000
+                            ? `R$ ${(value / 1000).toFixed(0)}k`
+                            : `R$ ${value}`,
+                      },
+                    ]}
+                    series={[
+                      {
+                        data: dados.receita.valores,
+                        label: "Receita",
+                        color: "#4f75ff",
+                      },
+                    ]}
+                    margin={{ left: 75, right: 20, top: 20, bottom: 30 }}
+                    height={280}
+                  />
+                </CardContent>
+              </Card>
 
-          <Card
-            elevation={0}
-            sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
-          >
-            <CardContent>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                Distribuição de Clientes
-              </Typography>
-              <PieChart
-                series={[
-                  { data: dados.clientes, innerRadius: 50, paddingAngle: 2 },
-                ]}
-                height={280}
-              />
-            </CardContent>
-          </Card>
-        </Box>
+              <Card
+                elevation={0}
+                sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
+              >
+                <CardContent>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 600, mb: 1 }}
+                  >
+                    Distribuição de Clientes
+                  </Typography>
+                  <PieChart
+                    series={[
+                      {
+                        data: dados.clientes,
+                        innerRadius: 50,
+                        paddingAngle: 2,
+                      },
+                    ]}
+                    height={280}
+                  />
+                </CardContent>
+              </Card>
+            </Box>
 
-        {/* Gráfico de Linha */}
-        <Card
-          elevation={0}
-          sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
-        >
-          <CardContent>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-              Evolução de Pedidos
-            </Typography>
-            <LineChart
-              xAxis={[{ scaleType: "point", data: dados.pedidos.labels }]}
-              series={[
-                {
-                  data: dados.pedidos.valores,
-                  label: "Pedidos",
-                  color: "#10b981",
-                },
-              ]}
-              height={260}
-            />
-          </CardContent>
-        </Card>
+            <Card
+              elevation={0}
+              sx={{ border: "1px solid #e2e8f0", borderRadius: 3 }}
+            >
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                  Evolução de Pedidos
+                </Typography>
+                <LineChart
+                  xAxis={[{ scaleType: "point", data: dados.pedidos.labels }]}
+                  series={[
+                    {
+                      data: dados.pedidos.valores,
+                      label: "Pedidos",
+                      color: "#10b981",
+                    },
+                  ]}
+                  height={260}
+                />
+              </CardContent>
+            </Card>
+          </>
+        )}
       </Box>
     </Box>
   );
