@@ -13,15 +13,33 @@ import {
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import InsightsIcon from "@mui/icons-material/Insights";
-import { fazerLogin } from "../services/api";
+import { fazerLogin, fazerCadastro } from "../services/api";
 
 export function Login() {
   const navigate = useNavigate();
+  const [modoCadastro, setModoCadastro] = useState(false);
+  const [nome, setNome] = useState("");
   const [email, setEmail] = useState("admin@gestaopro.com");
   const [senha, setSenha] = useState("123456");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
+
+  function alternarModo() {
+    setErro("");
+    setModoCadastro((prev) => {
+      const proximo = !prev;
+      if (proximo) {
+        setNome("");
+        setEmail("");
+        setSenha("");
+      } else {
+        setEmail("admin@gestaopro.com");
+        setSenha("123456");
+      }
+      return proximo;
+    });
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -29,7 +47,11 @@ export function Login() {
     setCarregando(true);
 
     try {
-      await fazerLogin(email, senha);
+      if (modoCadastro) {
+        await fazerCadastro(nome, email, senha);
+      } else {
+        await fazerLogin(email, senha);
+      }
       navigate("/dashboard");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Falha na autenticação");
@@ -40,6 +62,7 @@ export function Login() {
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", width: "100%" }}>
+      {/* Lado Esquerdo */}
       <Box
         sx={{
           flex: 1,
@@ -52,7 +75,19 @@ export function Login() {
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <InsightsIcon sx={{ color: "#4f75ff", fontSize: 32 }} />
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: 2,
+              bgcolor: "#4f75ff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <InsightsIcon sx={{ color: "#ffffff", fontSize: 22 }} />
+          </Box>
           <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: 0.5 }}>
             Gestão<span style={{ color: "#4f75ff" }}>Pro</span>
           </Typography>
@@ -79,6 +114,7 @@ export function Login() {
         </Typography>
       </Box>
 
+      {/* Lado Direito */}
       <Box
         sx={{
           flex: 1,
@@ -94,10 +130,12 @@ export function Login() {
             variant="h5"
             sx={{ fontWeight: 700, color: "#0f172a", mb: 0.5 }}
           >
-            Bem-vindo de volta
+            {modoCadastro ? "Criar nova conta" : "Bem-vindo de volta"}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Insira suas credenciais para acessar o painel administrativo.
+            {modoCadastro
+              ? "Preencha os dados abaixo para começar a usar o painel."
+              : "Insira suas credenciais para acessar o painel administrativo."}
           </Typography>
 
           {erro && (
@@ -111,6 +149,16 @@ export function Login() {
             onSubmit={handleSubmit}
             sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
           >
+            {modoCadastro && (
+              <TextField
+                label="Nome completo"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                fullWidth
+                required
+              />
+            )}
+
             <TextField
               label="E-mail corporativo"
               type="email"
@@ -125,6 +173,7 @@ export function Login() {
               type={mostrarSenha ? "text" : "password"}
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
+              helperText={modoCadastro ? "Mínimo de 6 caracteres" : undefined}
               fullWidth
               required
               slotProps={{
@@ -163,10 +212,31 @@ export function Login() {
             >
               {carregando ? (
                 <CircularProgress size={24} color="inherit" />
+              ) : modoCadastro ? (
+                "Criar Conta"
               ) : (
                 "Entrar no Dashboard"
               )}
             </Button>
+          </Box>
+
+          <Box sx={{ mt: 3, textAlign: "center" }}>
+            <Typography variant="body2" color="text.secondary">
+              {modoCadastro ? "Já possui uma conta?" : "Ainda não tem conta?"}{" "}
+              <Button
+                onClick={alternarModo}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  color: "#4f75ff",
+                  p: 0,
+                  minWidth: "auto",
+                  verticalAlign: "baseline",
+                }}
+              >
+                {modoCadastro ? "Fazer login" : "Criar conta"}
+              </Button>
+            </Typography>
           </Box>
         </Box>
       </Box>

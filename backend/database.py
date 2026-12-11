@@ -1,12 +1,12 @@
 import sqlite3
 from pathlib import Path
+from auth import gerar_hash_senha
 
 DB_PATH = Path(__file__).parent / "gestaopro.db"
 
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
-    # Permite acessar colunas pelo nome (ex: row["nome"]) em vez de índice (row[1])
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -15,6 +15,26 @@ def init_db():
     conn = get_connection()
     cursor = conn.cursor()
 
+    # Tabela de usuários
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            cargo TEXT NOT NULL DEFAULT 'Analista',
+            senha_hash TEXT NOT NULL
+        )
+    """)
+
+    # Seed do usuário administrador (para o login de demonstração)
+    cursor.execute("SELECT id FROM usuarios WHERE email = ?", ("admin@gestaopro.com",))
+    if cursor.fetchone() is None:
+        cursor.execute(
+            "INSERT INTO usuarios (nome, email, cargo, senha_hash) VALUES (?, ?, ?, ?)",
+            ("Gustavo Ciriaco", "admin@gestaopro.com", "Administrador", gerar_hash_senha("123456")),
+        )
+
+    # Tabela de clientes
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS clientes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,7 +46,6 @@ def init_db():
         )
     """)
 
-    # Seed: só insere os dados iniciais se a tabela estiver vazia
     cursor.execute("SELECT COUNT(*) as total FROM clientes")
     if cursor.fetchone()["total"] == 0:
         clientes_iniciais = [

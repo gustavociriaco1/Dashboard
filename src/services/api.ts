@@ -155,3 +155,24 @@ export async function criarCliente(
 
   return response.json();
 }
+export async function fazerCadastro(
+  nome: string,
+  email: string,
+  senha: string,
+): Promise<LoginResponse> {
+  const response = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nome, email, senha }),
+  });
+
+  if (!response.ok) {
+    const erro = await response.json().catch(() => ({}));
+    throw new Error(erro.detail || "Erro ao criar conta");
+  }
+
+  const data: LoginResponse = await response.json();
+  localStorage.setItem("gestaopro_token", data.access_token);
+  localStorage.setItem("gestaopro_usuario", JSON.stringify(data.usuario));
+  return data;
+}

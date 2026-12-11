@@ -1,15 +1,15 @@
+import sqlite3
 from typing import Literal
 from fastapi import FastAPI, Depends, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
-from auth import verificar_senha, criar_token_acesso, obter_usuario_atual
-from dados import USUARIOS_DB, DADOS_POR_PERIODO
+from auth import gerar_hash_senha, verificar_senha, criar_token_acesso, obter_usuario_atual
+from dados import DADOS_POR_PERIODO
 from database import init_db, get_connection
 
 app = FastAPI(title="GestãoPro API", version="1.0.0")
 
-# Inicializa o banco SQLite e o seed ao subir a API
 init_db()
 
 app.add_middleware(
@@ -26,6 +26,12 @@ class LoginRequest(BaseModel):
     senha: str
 
 
+class RegisterRequest(BaseModel):
+    nome: str = Field(min_length=2)
+    email: EmailStr
+    senha: str = Field(min_length=6)
+
+
 class ClienteCreate(BaseModel):
     nome: str
     email: EmailStr
@@ -34,9 +40,49 @@ class ClienteCreate(BaseModel):
     total_gasto: str = "R$ 0,00"
 
 
+@app.post("/auth/register", status_code=status.HTTP_201_CREATED)
+def registrar(body: RegisterRequest):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            "INSERT INTO usuarios (nome, email, cargo, senha_hash) VALUES (?, ?, ?, ?)",
+            (body.nome.strip(), body.email.lower(), "Analista", gerar_hash_senha(body.senha)),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.close()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Este e-mail já está cadastrado",
+        )
+
+    conn.close()
+
+    token = criar_token_acesso(
+        {"sub": body.email.lower(), "nome": body.nome.strip(), "cargo": "Analista"}
+    )
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "usuario": {
+            "nome": body.nome.strip(),
+            "email": body.email.lower(),
+            "cargo": "Analista",
+        },
+    }
+
+
 @app.post("/auth/login")
 def login(body: LoginRequest):
-    usuario = USUARIOS_DB.get(body.email)
+    conn = get_connection()
+    usuario = conn.execute(
+        "SELECT * FROM usuarios WHERE email = ?", (body.email.lower(),)
+    ).fetchone()
+    conn.close()
+
     if not usuario or not verificar_senha(body.senha, usuario["senha_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
