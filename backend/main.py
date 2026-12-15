@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import FastAPI, Depends, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
+import os
 
 from auth import gerar_hash_senha, verificar_senha, criar_token_acesso, obter_usuario_atual
 from dados import DADOS_POR_PERIODO
