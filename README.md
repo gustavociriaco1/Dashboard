@@ -1,75 +1,71 @@
-# React + TypeScript + Vite
+# GestãoPro — Painel Administrativo Full Stack
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web Full Stack de gestão de clientes e análise de métricas, desenvolvida com **React, TypeScript e Material UI** no front-end e **Python com FastAPI** no back-end, com autenticação stateless via **JWT**, senhas criptografadas com **bcrypt** e persistência em **SQLite**.
 
-Currently, two official plugins are available:
+## 🔗 Links da Aplicação
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Aplicação Online (Vercel):** https://dashboard-gilt-mu-jonjirtos1.vercel.app/
+- **Documentação Interativa da API (Swagger / Render):** https://gestaopro-api-ojfu.onrender.com/docs
 
-## React Compiler
+> **Nota sobre o servidor gratuito:** O back-end está hospedado no plano gratuito do Render, que entra em hibernação após 15 minutos de inatividade. A primeira requisição (login) pode levar cerca de 30 a 50 segundos para acordar o servidor; após isso, a navegação é instantânea.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Credenciais de Demonstração
 
-## Expanding the ESLint configuration
+- **E-mail:** `admin@gestaopro.com`
+- **Senha:** `123456`
+  _(Você também pode criar uma nova conta diretamente pela tela de login)._
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 📸 Preview
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Tela de Login & Cadastro
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+![Tela de Login](./public/login.png)
 
-```
+### Dashboard Analítico
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+![Dashboard](./public/dashboard.png)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Gestão de Clientes (CRUD)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+![Tela de Clientes](./public/cliente.png)
 
+---
+
+## 🚀 Funcionalidades & Arquitetura
+
+- **Autenticação e Segurança:** Login e registro de usuários com validação de e-mail único (`HTTP 409 Conflict`), hash de senhas com `bcrypt` e proteção de rotas via token **JWT** (`Bearer`).
+- **Dashboard Dinâmico:** Métricas e gráficos filtráveis por período (`7d`, `30d`, `6m`) consumidos via API protegida.
+- **Gestão de Clientes:** Listagem com busca em tempo real e cadastro de novos clientes via modal, com persistência em banco **SQLite** e _seed_ automático de dados iniciais.
+- **Arquitetura Desacoplada:** Camada de serviços isolada no front-end (`src/services/api.ts`), rotas privadas com React Router (`<Outlet />`), variáveis de ambiente para segredos (`SECRET_KEY`, `VITE_API_URL`) e configuração dinâmica de **CORS**.
+- **Design Responsivo:** Interface adaptada para desktop e dispositivos móveis utilizando componentes do **Material UI (MUI)**.
+
+---
+
+## 🛠️ Tecnologias Utilizadas
+
+**Front-end**
+
+- React + TypeScript
+- Vite
+- Material UI (MUI)
+- React Router DOM
+
+**Back-end**
+
+- Python + FastAPI
+- SQLite (`sqlite3`)
+- PyJWT & bcrypt
+- Pydantic & Uvicorn
+
+---
+
+## 💻 Como rodar localmente
+
+### 1. Clone o repositório
+
+```bash
+git clone [https://github.com/gustavociriaco1/Dashboard.git](https://github.com/gustavociriaco1/Dashboard.git)
+cd Dashboard
 ```
